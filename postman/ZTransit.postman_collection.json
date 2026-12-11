@@ -1,0 +1,333 @@
+{
+  "info": {
+    "name": "ZTransit API",
+    "description": "Integration and validation requests for the ZTransit FastAPI backend. Transit requests use live Reclaim City data and may return different results over time.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health and discovery",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Accept", "value": "application/json"}],
+            "url": "{{baseUrl}}/api/health"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                "pm.test('Reports healthy provider connection', function () {",
+                "    const body = pm.response.json();",
+                "    pm.expect(body.status).to.eql('ok');",
+                "    pm.expect(body.provider).to.eql('Reclaim City');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Supported cities",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Accept", "value": "application/json"}],
+            "url": "{{baseUrl}}/api/cities"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                "pm.test('Lists Bengaluru and Chennai systems', function () {",
+                "    const cities = pm.response.json().cities;",
+                "    pm.expect(cities).to.have.property('bmtc');",
+                "    pm.expect(cities).to.have.property('mtc');",
+                "});"
+              ]
+            }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "Stops and departures",
+      "item": [
+        {
+          "name": "Search Bengaluru stops",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Accept", "value": "application/json"}],
+            "url": "{{baseUrl}}/api/stops?system=bmtc&q=Majestic"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                "pm.test('Returns provider stop matches', function () {",
+                "    const body = pm.response.json();",
+                "    pm.expect(body.places).to.be.an('array').that.is.not.empty;",
+                "    pm.expect(body.places[0]).to.have.property('name');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Search Chennai stops",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Accept", "value": "application/json"}],
+            "url": "{{baseUrl}}/api/stops?system=mtc&q=Guindy"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                "pm.test('Returns a places array', function () {",
+                "    pm.expect(pm.response.json().places).to.be.an('array');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Bengaluru departures from Majestic",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Accept", "value": "application/json"}],
+            "url": "{{baseUrl}}/api/departures?system=bmtc&stop=Majestic&time=10%3A30&window_min=90"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                "pm.test('Returns a departure response', function () {",
+                "    const body = pm.response.json();",
+                "    pm.expect(body).to.have.property('stop');",
+                "    pm.expect(body.timetable || body.departures).to.exist;",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Chennai departures from Guindy",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Accept", "value": "application/json"}],
+            "url": "{{baseUrl}}/api/departures?system=mtc&stop=Guindy&time=10%3A30&window_min=90"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                "pm.test('Returns a departure response', function () {",
+                "    const body = pm.response.json();",
+                "    pm.expect(body).to.have.property('stop');",
+                "    pm.expect(body.timetable || body.departures).to.exist;",
+                "});"
+              ]
+            }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "Journeys and routes",
+      "item": [
+        {
+          "name": "Plan Bengaluru journey",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Accept", "value": "application/json"}],
+            "url": "{{baseUrl}}/api/journey?system=bmtc&from=Majestic&to=Kempegowda%20Airport&time=08%3A00"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                "pm.test('Returns journey options', function () {",
+                "    const body = pm.response.json();",
+                "    pm.expect(body.options || body.journeys || body.itineraries || body.results).to.exist;",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Bengaluru route details",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Accept", "value": "application/json"}],
+            "url": "{{baseUrl}}/api/routes?system=bmtc&route=KIA-8"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                "pm.test('Returns route directions', function () {",
+                "    pm.expect(pm.response.json().directions).to.be.an('array');",
+                "});"
+              ]
+            }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "Live buses",
+      "item": [
+        {
+          "name": "Bengaluru buses on route KIA-8",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Accept", "value": "application/json"}],
+            "url": "{{baseUrl}}/api/live-buses?system=bmtc&route=KIA-8"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                "pm.test('Returns a bus collection', function () {",
+                "    const body = pm.response.json();",
+                "    pm.expect(body.buses || body.vehicles || body.results).to.be.an('array');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Bengaluru buses near coordinates",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Accept", "value": "application/json"}],
+            "url": "{{baseUrl}}/api/live-buses?system=bmtc&lat=12.97764&lon=77.57286"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                "pm.test('Returns a JSON response', function () {",
+                "    pm.expect(pm.response.json()).to.be.an('object');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Chennai buses near Guindy stop",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Accept", "value": "application/json"}],
+            "url": "{{baseUrl}}/api/live-buses?system=mtc&stop=Guindy"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                "pm.test('Identifies the resolved search stop', function () {",
+                "    pm.expect(pm.response.json().search_stop).to.have.property('name');",
+                "});"
+              ]
+            }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "Validation errors",
+      "item": [
+        {
+          "name": "Reject unsupported system",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Accept", "value": "application/json"}],
+            "url": "{{baseUrl}}/api/stops?system=unknown&q=Central"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Returns HTTP 400', function () { pm.response.to.have.status(400); });",
+                "pm.test('Explains valid systems', function () {",
+                "    pm.expect(pm.response.json().detail).to.include('bmtc');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Reject missing live-bus selector",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Accept", "value": "application/json"}],
+            "url": "{{baseUrl}}/api/live-buses?system=bmtc"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Returns HTTP 400', function () { pm.response.to.have.status(400); });",
+                "pm.test('Explains accepted search selectors', function () {",
+                "    pm.expect(pm.response.json().detail).to.include('route');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Reject departures window below minimum",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Accept", "value": "application/json"}],
+            "url": "{{baseUrl}}/api/departures?system=bmtc&stop=Majestic&window_min=5"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Returns HTTP 422', function () { pm.response.to.have.status(422); });"
+              ]
+            }
+          }]
+        }
+      ]
+    }
+  ]
+}
