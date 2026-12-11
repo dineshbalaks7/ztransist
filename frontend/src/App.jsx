@@ -3,7 +3,9 @@ import { divIcon } from "leaflet";
 import { Circle, CircleMarker, MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import { Select } from "@base-ui/react/select";
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000/api";
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.PROD
+  ? "https://ztransist.onrender.com/api"
+  : "http://127.0.0.1:8000/api");
 const cities = { bmtc: { name: "Bengaluru", operator: "BMTC" }, mtc: { name: "Chennai", operator: "MTC" } };
 const panels = {
   journey: { label: "Plan a journey", button: "Find journeys", fields: [{ name: "from", label: "From", placeholder: "e.g. Majestic", required: true }, { name: "to", label: "To", placeholder: "e.g. Indiranagar", required: true }, { name: "time", label: "Leave at", type: "time-select" }] },
